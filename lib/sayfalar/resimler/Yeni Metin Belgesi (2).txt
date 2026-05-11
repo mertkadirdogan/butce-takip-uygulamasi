@@ -1,0 +1,406 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'varliklar_sayfasi.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+class wallet extends StatefulWidget {
+  const wallet({super.key});
+
+  @override
+  _WalletState createState() => _WalletState();
+}
+
+class _WalletState extends State<wallet> {
+  double mevcutBakiye = 0.0;
+  List<String> islemler = [];
+
+  final TextEditingController gelirMiktarKontrol = TextEditingController();
+  final TextEditingController gelirAciklamaKontrol = TextEditingController();
+  final TextEditingController giderMiktarKontrol = TextEditingController();
+  final TextEditingController giderAciklamaKontrol = TextEditingController();
+
+  bool _isGelirVisible = false;
+  bool _isGiderVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      mevcutBakiye = prefs.getDouble('mevcutBakiye') ?? 0.0;
+      islemler = prefs.getStringList('islemler') ?? [];
+    });
+  }
+
+  Future<void> _saveData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('mevcutBakiye', mevcutBakiye);
+    await prefs.setStringList('islemler', islemler);
+  }
+
+  void _gelirEkle() {
+    final double miktar = double.tryParse(gelirMiktarKontrol.text) ?? 0.0;
+    final String aciklama = gelirAciklamaKontrol.text;
+    setState(() {
+      mevcutBakiye += miktar;
+      islemler.add("Gelir: $miktar ₺ - $aciklama");
+      _isGelirVisible = false; // Gelir ekleme alanını gizle
+    });
+    gelirMiktarKontrol.clear();
+    gelirAciklamaKontrol.clear();
+    _saveData(); // Verileri kaydet
+  }
+
+  void _giderEkle() {
+    final double miktar = double.tryParse(giderMiktarKontrol.text) ?? 0.0;
+    final String aciklama = giderAciklamaKontrol.text;
+    setState(() {
+      mevcutBakiye -= miktar;
+      islemler.add("Gider: $miktar ₺ - $aciklama");
+      _isGiderVisible = false; // Gider ekleme alanını gizle
+    });
+    giderMiktarKontrol.clear();
+    giderAciklamaKontrol.clear();
+    _saveData(); // Verileri kaydet
+  }
+
+  void _temizle() {
+    setState(() {
+      mevcutBakiye = 0.0;
+      islemler.clear();
+    });
+    _saveData();
+  }
+
+  void _navigateToVarliklarSayfasi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => VarliklarSayfasi()),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(top: 10, bottom: 20),
+                  width: 300,
+                  height: 150,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(10),
+                    color: Color(0XFF00203F),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            "Mevcut Bakiye",
+                            style: GoogleFonts.merriweatherSans(
+                                color: Color(0xFFADEFD1),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 20),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 10),
+                      Text(
+                        "${mevcutBakiye.toStringAsFixed(2)} ₺",
+                        style: GoogleFonts.merriweatherSans(
+                            color: Color(0xFFADEFD1),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 20),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: _navigateToVarliklarSayfasi,
+                  child: Container(
+                    margin: EdgeInsets.only(bottom: 20),
+                    height: 100,
+                    width: 300,
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade500,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          "assets/images/varlik.png",
+                          width: 70,
+                        ),
+                        Text(
+                          "Mevcut Varlıklarım",
+                          style: GoogleFonts.merriweatherSans(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isGelirVisible = !_isGelirVisible;
+                    });
+                  },
+                  child: Container(
+                    height: 90,
+                    width: 140,
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade400,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        Image.asset(
+                          "assets/images/gelir.png",
+                          height: 60,
+                        ),
+                        Text(
+                          "Gelir Ekle",
+                          style: GoogleFonts.merriweatherSans(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(width: 20),
+                GestureDetector(
+                  onTap: () {
+                    setState(() {
+                      _isGiderVisible = !_isGiderVisible;
+                    });
+                  },
+                  child: Container(
+                    height: 90,
+                    width: 140,
+                    decoration: BoxDecoration(
+                      color: Colors.red.shade500,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Column(
+                      children: [
+                        Image.asset(
+                          "assets/images/odeme.png",
+                          height: 60,
+                        ),
+                        Text(
+                          "Gider Ekle",
+                          style: GoogleFonts.merriweatherSans(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                              fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Visibility(
+              visible: _isGelirVisible,
+              child: Container(
+                margin: EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+                padding: EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: gelirMiktarKontrol,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: "Gelir Miktarı",
+                        labelStyle: GoogleFonts.merriweatherSans(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                    ),
+                    TextField(
+                      controller: gelirAciklamaKontrol,
+                      decoration: InputDecoration(
+                        labelText: "Açıklama",
+                        labelStyle: GoogleFonts.merriweatherSans(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: _gelirEkle,
+                      child: Text(
+                        "Gelir Ekle",
+                        style: GoogleFonts.merriweatherSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Visibility(
+              visible: _isGiderVisible,
+              child: Container(
+                margin: EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+                padding: EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: giderMiktarKontrol,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: "Gider Miktarı",
+                        labelStyle: GoogleFonts.merriweatherSans(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                    ),
+                    TextField(
+                      controller: giderAciklamaKontrol,
+                      decoration: InputDecoration(
+                        labelText: "Açıklama",
+                        labelStyle: GoogleFonts.merriweatherSans(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: _giderEkle,
+                      child: Text(
+                        "Gider Ekle",
+                        style: GoogleFonts.merriweatherSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
+            GestureDetector(
+              onTap: _temizle,
+              child: Container(
+                height: 90,
+                width: 300,
+                decoration: BoxDecoration(
+                  color: Colors.blue.shade500,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      "assets/images/delete.png",
+                      width: 50,
+                    ),
+                    Text(
+                      "Geçmişi Temizle",
+                      style: GoogleFonts.merriweatherSans(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 15),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(height: 20),
+            Text(
+              "İşlem Geçmişi",
+              style: GoogleFonts.merriweatherSans(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 20),
+            ),
+            Container(
+              height: 200,
+              child: ListView.builder(
+                itemCount: islemler.length,
+                itemBuilder: (context, index) {
+                  String islem = islemler[index];
+                  String iconPath = islem.startsWith("Gelir")
+                      ? "assets/images/up_money.png"
+                      : "assets/images/down_money.png";
+
+                  return Card(
+                    margin: EdgeInsets.symmetric(vertical: 5, horizontal: 20),
+                    elevation: 3,
+                    color: Colors.grey.shade200,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: ListTile(
+                      leading: Image.asset(
+                        iconPath,
+                        width: 40,
+                      ),
+                      title: Text(
+                        islemler[index],
+                        style: GoogleFonts.merriweatherSans(
+                            color: Colors.black,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 15),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
